@@ -4,8 +4,8 @@
 [![Frontend CI](https://github.com/sema1501/Matriks_Intern2026/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/sema1501/Matriks_Intern2026/actions/workflows/frontend-ci.yml)
 [![Docker CI](https://github.com/sema1501/Matriks_Intern2026/actions/workflows/docker-ci.yml/badge.svg)](https://github.com/sema1501/Matriks_Intern2026/actions/workflows/docker-ci.yml)
 
-Canlı kripto para takibi, teknik analiz ve sanal (Binance Testnet üzerinden) alım-satım
-botu içeren full-stack bir uygulama.
+Canlı kripto para takibi, teknik analiz, sanal portföy ve alım-satım botu içeren
+full-stack bir uygulama.
 
 **Stack:** ASP.NET Core 9 · React 18 · MSSQL · Docker · JWT · Binance API (public + Testnet) · klinecharts · Recharts
 
@@ -98,8 +98,9 @@ docker compose up -d db
 }
 ```
 
-Binance Testnet key/secret olmadan da uygulama açılır — sadece alım-satım botu gerçek
-emir gönderemez, `TestnetController` hata döner. Key almak için: `testnet.binance.vision`
+Binance Testnet key/secret olmadan da uygulama ve alım-satım botu normal çalışır — botun
+işlemleri yalnızca sanal portföye yazılır; key yalnızca admin'e ait `TestnetController`
+(Testnet hesap durumu) için gerekir, yoksa bu uç hata döner. Key almak için: `testnet.binance.vision`
 adresine GitHub hesabınızla giriş yapıp bir HMAC API key oluşturun. **Bu değerleri asla
 `appsettings.json`'a yazmayın veya commit etmeyin.**
 
@@ -259,15 +260,15 @@ değişim (USD ve %) gösterilir.
 **Alım-Satım Botu**
 İki strateji seçeneği olan, arka planda (`BotMonitorService`) periyodik kontrol yapan bir
 bot: **RSI eşiği** (RSI alım/satım bölgesine girince) veya **EMA kesişimi** (kısa EMA uzun
-EMA'yı yukarı keserse AL, aşağı keserse SAT). Sinyal oluşunca **Binance Testnet**'e gerçek (sahte parayla) emir gönderir; sonuç
-kullanıcının sanal portföy defterine işlenir. Seçilen tarih aralığında botun geçmişte nasıl
+EMA'yı yukarı keserse AL, aşağı keserse SAT). Sinyal oluşunca alım/satım kullanıcının sanal portföyüne
+işlenir (`BotAutoTradeExecutor` → `PortfolioService`; Binance Testnet'e emir gönderilmez). Seçilen tarih aralığında botun geçmişte nasıl
 sonuç verdiğini gösteren **backtest** raporu (grafik üzerinde alış/satış okları + RSI paneli
 + sinyal tablosu) — her iki strateji için de çalışır.
 İsteğe bağlı **stop-loss / take-profit**: bot kurulurken yüzde olarak girilir (örn. %5 / %10).
 Açık pozisyonun fiyatı alış fiyatına göre bu kadar düşerse ya da yükselirse bot, strateji
 sinyalini beklemeden otomatik satar. Bu satışlar sinyal geçmişinde ve backtest tablosunda
 "Stop-loss" / "Take-profit" rozetiyle, sayfadaki bildirimde ve e-postada nedeniyle gösterilir.
-Backtest de aynı kuralı uygular. Bu satış başarısız olursa (örn. Testnet hatası) bot sonraki
+Backtest de aynı kuralı uygular. Bu satış başarısız olursa (örn. yetersiz bakiye/coin ya da veritabanı hatası) bot sonraki
 turlarda en fazla 5 kez, denemeler arasında 2 dakika bekleyerek tekrar dener; beklerken
 strateji sinyali çalışmaz. 5. deneme de başarısız olursa kullanıcıya bir kez TR/EN e-posta
 gider (`TradingBot:RiskExitMaxAttempts`, `TradingBot:RiskExitRetryDelayMinutes`).
@@ -354,6 +355,7 @@ Tüm uçların ayrıntılı şeması için backend çalışırken `/swagger` adr
 ```
 CryptoTracker/
 ├── docker-compose.yml        ← db + api + web, tek komutla çalıştırır
+├── tasks/                    ← haftalık görev tanımları (TASKS_HAFTA*.md, TASKS_ARSIV.md)
 ├── .env.example              ← .env olarak kopyalanır (şifreler ve anahtarlar)
 ├── backend/
 │   ├── Dockerfile
@@ -387,20 +389,23 @@ CryptoTracker/
 
 ## Görev Geçmişi
 
-Her haftanın görev tanımları ayrı dosyalarda tutuluyor:
+Her haftanın görev tanımları [`tasks/`](./tasks/) klasöründe, ayrı dosyalarda tutuluyor:
 
 | Dosya | İçerik |
 |---|---|
-| [TASKS_HAFTA3.md](./TASKS_HAFTA3.md) | Auth, kullanıcı/rol yönetimi, watchlist, alarm, converter, admin, feedback |
-| [TASKS_HAFTA4.md](./TASKS_HAFTA4.md) | Grafik modülü (klinecharts), EMA/RSI/Bollinger, trend çizimi, kalıcı alarm |
-| [TASKS_HAFTA5.md](./TASKS_HAFTA5.md) | Sanal portföy / mock alım-satım, liderlik tablosu |
-| [TASKS_HAFTA6.md](./TASKS_HAFTA6.md) | RSI tabanlı alım-satım botu (onaylı sinyal modeli) |
-| [TASKS_HAFTA7.md](./TASKS_HAFTA7.md) | Binance Testnet entegrasyonu, onay akışının kaldırılması, backtest, trend çizgisi menüsü |
-| [TASKS_HAFTA8.md](./TASKS_HAFTA8.md) | Admin gözetim paneli, kill switch, audit log, e-posta bildirimi (EMA → 9. haftaya taşındı) |
-| [TASKS_HAFTA9.md](./TASKS_HAFTA9.md) | EMA kesişimi stratejisi (canlı + backtest), test kapsamı, dokümantasyon güncellemesi |
-| [TASKS_HAFTA10.md](./TASKS_HAFTA10.md) | CI/CD (GitHub Actions), kimlik doğrulama uçlarına rate limiting, işlem geçmişini CSV dışa aktarma |
-| [TASKS_HAFTA11.md](./TASKS_HAFTA11.md) | Refresh token ve oturum süresi yönetimi, bot stop-loss/take-profit, portföy değer geçmişi grafiği |
-| [TASKS_ARSIV.md](./TASKS_ARSIV.md) | Kodda olup hiçbir haftalık dosyaya yazılmamış görevler (40–51): e-posta, çoklu dil, Compare, profil fotoğrafı, yüzde alarmı, e-posta doğrulama vb. |
+| [TASKS_HAFTA3.md](./tasks/TASKS_HAFTA3.md) | Auth, kullanıcı/rol yönetimi, watchlist, alarm, converter, admin, feedback |
+| [TASKS_HAFTA4.md](./tasks/TASKS_HAFTA4.md) | Grafik modülü (klinecharts), EMA/RSI/Bollinger, trend çizimi, kalıcı alarm |
+| [TASKS_HAFTA5.md](./tasks/TASKS_HAFTA5.md) | Sanal portföy / mock alım-satım, liderlik tablosu |
+| [TASKS_HAFTA6.md](./tasks/TASKS_HAFTA6.md) | RSI tabanlı alım-satım botu (onaylı sinyal modeli) |
+| [TASKS_HAFTA7.md](./tasks/TASKS_HAFTA7.md) | Binance Testnet entegrasyonu, onay akışının kaldırılması, backtest, trend çizgisi menüsü |
+| [TASKS_HAFTA8.md](./tasks/TASKS_HAFTA8.md) | Admin gözetim paneli, kill switch, audit log, e-posta bildirimi (EMA → 9. haftaya taşındı) |
+| [TASKS_HAFTA9.md](./tasks/TASKS_HAFTA9.md) | EMA kesişimi stratejisi (canlı + backtest), test kapsamı, dokümantasyon güncellemesi |
+| [TASKS_HAFTA10.md](./tasks/TASKS_HAFTA10.md) | CI/CD (GitHub Actions), kimlik doğrulama uçlarına rate limiting, işlem geçmişini CSV dışa aktarma |
+| [TASKS_HAFTA11.md](./tasks/TASKS_HAFTA11.md) | Refresh token ve oturum süresi yönetimi, bot stop-loss/take-profit, portföy değer geçmişi grafiği |
+| [TASKS_HAFTA12.md](./tasks/TASKS_HAFTA12.md) | Refresh token temizliği, stop-loss satışı için yeniden deneme, frontend testleri, SignalR ile anlık bildirimler |
+| [TASKS_HAFTA13.md](./tasks/TASKS_HAFTA13.md) | Tam yığın Docker, backtest risk metrikleri, refresh token'ı HttpOnly cookie'ye taşıma |
+| [TASKS_HAFTA14.md](./tasks/TASKS_HAFTA14.md) | İşlem komisyonu, limit emirleri (ve sunucu tarafı piyasa fiyatı), DCA botu |
+| [TASKS_ARSIV.md](./tasks/TASKS_ARSIV.md) | Kodda olup hiçbir haftalık dosyaya yazılmamış görevler (40–51): e-posta, çoklu dil, Compare, profil fotoğrafı, yüzde alarmı, e-posta doğrulama vb. |
 
 > **Arşiv kararı:** Dokümante edilmemiş eski görevler `TASKS_HAFTA9.md`'nin başına değil,
 > ayrı bir `TASKS_ARSIV.md` dosyasına yazıldı. Böylece HAFTA9 sadece o haftanın işlerini
